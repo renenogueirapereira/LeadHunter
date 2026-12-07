@@ -1,0 +1,5 @@
+[
+ {"name":"Cardiologista compatível","lead":{"niche":"Cardiologia","location":"São Paulo, SP","followers":10000,"source_url":"https://example.com","bio":"Clínica cardiológica"},"mission":{"niche":"Cardiologia","location":"São Paulo","min_followers":1000,"max_followers":50000,"min_score":70},"expected":true},
+ {"name":"Nicho incompatível","lead":{"niche":"Odontologia","location":"São Paulo, SP","followers":10000,"source_url":"https://example.com","bio":"Clínica odontológica"},"mission":{"niche":"Cardiologia","location":"São Paulo","min_followers":1000,"max_followers":50000,"min_score":70},"expected":false},
+ {"name":"Seguidores abaixo do filtro","lead":{"niche":"Cardiologia","location":"São Paulo, SP","followers":500,"source_url":"https://example.com","bio":"Clínica cardiológica"},"mission":{"niche":"Cardiologia","location":"São Paulo","min_followers":1000,"max_followers":50000,"min_score":70},"expected":false}
+]
