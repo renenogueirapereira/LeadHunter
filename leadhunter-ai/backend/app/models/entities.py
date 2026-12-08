@@ -1,5 +1,5 @@
 from datetime import datetime, timezone
-from sqlalchemy import JSON, Boolean, DateTime, Float, ForeignKey, Integer, String, Text
+from sqlalchemy import JSON, Boolean, DateTime, Float, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from ..database import Base
 
@@ -40,6 +40,7 @@ class Lead(Base):
     followers: Mapped[int | None] = mapped_column(Integer, nullable=True)
     score: Mapped[int] = mapped_column(Integer, default=0, index=True)
     qualified: Mapped[bool] = mapped_column(Boolean, default=False, index=True)
+    qualification_status: Mapped[str] = mapped_column(String(20), default="pending", server_default="pending", index=True)
     source: Mapped[str] = mapped_column(String(100), index=True)
     source_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
     profile_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
@@ -78,3 +79,47 @@ class MissionEvent(Base):
     data: Mapped[dict] = mapped_column(JSON, default=dict)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     mission: Mapped[Mission] = relationship(back_populates="events")
+
+
+class MissionCheckpoint(Base):
+    __tablename__ = "mission_checkpoints"
+    __table_args__ = (UniqueConstraint("mission_id", "step", name="uq_mission_checkpoint_step"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    mission_id: Mapped[int] = mapped_column(ForeignKey("missions.id", ondelete="CASCADE"), index=True)
+    step: Mapped[str] = mapped_column(String(120))
+    status: Mapped[str] = mapped_column(String(20), default="pending")
+    result: Mapped[dict | list | None] = mapped_column(JSON, nullable=True)
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+
+class GeminiCache(Base):
+    __tablename__ = "gemini_cache"
+
+    cache_key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    operation: Mapped[str] = mapped_column(String(60), index=True)
+    model: Mapped[str] = mapped_column(String(100))
+    result: Mapped[dict] = mapped_column(JSON)
+    prompt_tokens: Mapped[int] = mapped_column(Integer, default=0)
+    output_tokens: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class GeminiUsage(Base):
+    __tablename__ = "gemini_usage"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    mission_id: Mapped[int | None] = mapped_column(ForeignKey("missions.id", ondelete="CASCADE"), nullable=True, index=True)
+    operation: Mapped[str] = mapped_column(String(60), index=True)
+    model: Mapped[str] = mapped_column(String(100))
+    estimated_input_tokens: Mapped[int] = mapped_column(Integer, default=0)
+    prompt_tokens: Mapped[int] = mapped_column(Integer, default=0)
+    output_tokens: Mapped[int] = mapped_column(Integer, default=0)
+    latency_ms: Mapped[int] = mapped_column(Integer, default=0)
+    cache_hit: Mapped[bool] = mapped_column(Boolean, default=False, index=True)
+    success: Mapped[bool] = mapped_column(Boolean, default=False)
+    retry_number: Mapped[int] = mapped_column(Integer, default=0)
+    estimated_cost_usd: Mapped[float | None] = mapped_column(Float, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
